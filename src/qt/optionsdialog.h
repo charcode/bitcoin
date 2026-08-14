@@ -123,6 +123,7 @@ private:
 
     QCheckBox *walletrbf;
 
+    QCheckBox *upnp;
     QSpinBox *blockreconstructionextratxn;
     QDoubleSpinBox *blockreconstructionextratxnsize;
 
@@ -137,6 +138,7 @@ private:
     QCheckBox *rejectunknownwitness;
     QCheckBox *rejectparasites;
     QCheckBox *rejecttokens;
+    QCheckBox *subdustfeepenalty;
     QCheckBox *rejectspkreuse;
     BitcoinAmountField *minrelaytxfee;
     BitcoinAmountField *minrelaycoinblocks;

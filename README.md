@@ -1,28 +1,100 @@
-Bitcoin Knots
-=============
+# Bitcoin Knots — Core-aligned, without BIP110
 
 https://bitcoinknots.org
 
-For an immediately usable, binary version of the Bitcoin Knots software, see
-the website.
+This is an independent fork of Bitcoin Knots. Its purpose is to preserve the
+useful Knots node and wallet while following Bitcoin Core closely and excluding
+BIP110/RDTS. It is not an official release of either Bitcoin Knots or Bitcoin
+Core.
 
-What is Bitcoin Knots?
-----------------------
+## What is Bitcoin Knots?
 
 Bitcoin Knots connects to the Bitcoin peer-to-peer network to download and fully
 validate blocks and transactions. It also includes a wallet and graphical user
 interface, which can be optionally built.
 
-Further information about Bitcoin Knots is available in the [doc folder](/doc).
+The official project describes Knots as a Bitcoin Core derivative containing
+improvements that are backported from, proposed for, or maintained outside
+Core's main tree. Its published feature set includes bug fixes, advanced node
+and wallet features, and configurable local policy. See the official
+[Bitcoin Knots website](https://bitcoinknots.org/), its
+[detailed feature contrast](https://bitcoinknots.org/files/29.x/29.4.knots20260508/bitcoin-29.4.knots20260508.desc.html),
+and this repository's [documentation](doc/README.md).
 
-License
--------
+## Maintenance objectives
 
-Bitcoin Knots is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/licenses/MIT.
+This fork is guided by the following objectives:
 
-Development Process
--------------------
+- **Validate independently.** A node should verify the chain and incoming
+  payments itself, minimizing reliance on third parties.
+- **Keep operators in control.** Preserve useful, understandable configuration
+  of local mempool, relay, mining, wallet, privacy, and resource policy. Clearly
+  distinguish local policy from Bitcoin consensus.
+- **Stay close to Bitcoin Core.** Regularly import applicable Core security,
+  correctness, interoperability, and maintenance work to reduce unnecessary
+  divergence.
+- **Preserve useful Knots improvements.** Retain carefully reviewed fixes and
+  features that benefit node operators even when they are not in Core.
+- **Exclude BIP110/RDTS.** This fork does not implement or activate that proposed
+  consensus change. Imports from current Knots upstream are reviewed commit by
+  commit so unrelated improvements can be retained without pulling it in.
+- **Prefer reviewable engineering.** Avoid fork-only refactors, keep provenance,
+  require tests for behavioral changes, and treat consensus-adjacent code as
+  security-critical.
+- **Support Linux and Windows.** Both are required build and test targets, not
+  best-effort ports.
+
+These objectives draw from Knots' own development guidance: most general work
+should happen in Core first, while Knots can carry useful features outside
+Core; tests and independent review are essential; and unnecessary Knots-only
+refactoring is discouraged. The detailed maintainer workflow, including the
+BIP110 exclusion review, is in [AGENTS.md](AGENTS.md). The exact commits,
+exclusions, and test evidence for the current 29.4 synchronization are recorded
+in the [upstream synchronization audit](doc/upstream-sync-2026-08-15.md).
+
+## Building
+
+The build uses CMake. Consult the platform guides for dependencies and all
+supported options.
+
+Linux:
+
+```bash
+cmake -B build
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+```
+
+See [Unix build notes](doc/build-unix.md).
+
+Windows (Developer PowerShell for Visual Studio 2022):
+
+```powershell
+cmake -B build --preset vs2022-static
+cmake --build build --config Release -j 2
+ctest --test-dir build --build-config Release --output-on-failure
+```
+
+See the [native MSVC guide](doc/build-windows-msvc.md) or the
+[MinGW/WSL cross-build guide](doc/build-windows.md). CI exercises native Windows
+and Linux/cross-platform configurations; releases should not be made unless the
+required jobs pass.
+
+## License
+
+This software is released under the MIT License. See [COPYING](COPYING). Keep
+the copyright and permission notice with copies or substantial portions of the
+software, and preserve applicable notices in third-party components.
+
+## Acknowledgements
+
+This project stands on the work of Bitcoin Core and Bitcoin Knots contributors.
+In particular, sincere thanks to **Luke Dashjr** for creating Bitcoin Knots and
+for the many years of engineering, review, release work, and maintenance that
+made this codebase possible. Forking a project does not diminish the authorship
+or effort recorded in its history; we intend to preserve both.
+
+## Development process
 
 Development generally takes place as part of [Bitcoin Core](https://github.com/bitcoin/bitcoin), and is merged into
 Knots for each release.
@@ -35,10 +107,10 @@ in Bitcoin Knots. In this case, a pull request may be opened on the
 When accepted, you are expected to maintain the submitted branch in your own
 repository, and it will be automatically merged into new releases of Knots.
 
-Developer IRC can be found on Freenode at #bitcoin-dev.
+Changes to this fork must also follow [AGENTS.md](AGENTS.md), especially its
+Core/Knots synchronization procedure and BIP110/RDTS exclusion boundary.
 
-Testing
--------
+## Testing
 
 Testing and code review is the bottleneck for development; we get more pull
 requests than we can review and test on short notice. Please be patient and help out by testing
@@ -60,15 +132,14 @@ These tests can be run (if the [test dependencies](/test) are installed) with: `
 The CI (Continuous Integration) systems make sure that every pull request is built for Windows, Linux, and macOS,
 and that unit/sanity tests are run automatically.
 
-### Manual Quality Assurance (QA) Testing
+### Manual quality assurance (QA) testing
 
 Changes should be tested by somebody other than the developer who wrote the
 code. This is especially important for large or high-risk changes. It is useful
 to add a test plan to the pull request description if testing the changes is
 not straightforward.
 
-Translations
-------------
+## Translations
 
 Changes to translations as well as new translations can be submitted to
 [Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).

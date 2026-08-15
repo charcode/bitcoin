@@ -119,8 +119,26 @@ Linux x86-64, Ubuntu 24.04 under WSL2:
   reindex, chain tie-breaking, mempool/datacarrier policy, P2P v1/v2, RPC bind,
   descriptor wallet sending, and wallet startup.
 
-Two functional variants were skipped: wallet migration needed previous-release
-binaries, and the legacy-wallet send variant needed Berkeley DB.
+Two functional variants were skipped in this initial lane: wallet migration
+needed previous-release binaries, and the legacy-wallet send variant needed
+Berkeley DB. Both gaps were covered by the later legacy-wallet lane below.
+
+Linux x86-64 legacy-wallet lane, Ubuntu 24.04 under WSL2:
+
+- a fresh checkout of `0ccedb69df` built the repository-pinned Berkeley DB
+  4.8.30, SQLite 3.46.1, Boost 1.81, and libevent 2.1.13 through `depends`;
+- CMake enabled both Berkeley DB legacy wallets and SQLite descriptor wallets,
+  and all 143 CTest targets passed;
+- all required historical Bitcoin Core binaries from v0.14.3 through v28.0
+  were downloaded and checksum-verified by `get_previous_releases.py`;
+- the previously skipped backwards-compatibility, inactive-HD-chain, and
+  wallet-upgrade legacy tests passed against those releases; and
+- 53 of the 54 registered `--legacy-wallet` functional variants passed after
+  isolated reruns. The remaining `interface_bitcoin_cli.py` failure is not a
+  wallet test: its wall-clock measurement was approximately 55 ms short of a
+  five-second assertion while the implementation correctly used a monotonic
+  clock. This was reproducible under WSL clock adjustment and does not exercise
+  Berkeley DB.
 
 Windows x86-64 cross-build, Ubuntu 24.04 Docker with MinGW-w64 13 POSIX:
 
@@ -130,5 +148,36 @@ Windows x86-64 cross-build, Ubuntu 24.04 Docker with MinGW-w64 13 POSIX:
   `bitcoin-wallet.exe`, and `test_bitcoin.exe` built successfully as PE x86-64
   binaries.
 
-Windows runtime tests and the GUI were not exercised in this pass. Native
-Visual Studio and full Windows GUI CI remain required before a release.
+Native Windows x86-64, Windows 11:
+
+- Visual Studio Build Tools 2022 17.14.26, MSVC 19.44.35222, CMake 3.31.6,
+  Windows SDK 10.0.26100, and the `vs2022-static`/`x64-windows-static` vcpkg
+  preset configured Qt 5.15.15, QR support, SQLite descriptor wallets, and
+  Berkeley DB 4.8.30 legacy wallets;
+- the complete Release build produced the node, CLI and wallet utilities,
+  `bitcoin-qt.exe`, `test_bitcoin.exe`, and `test_bitcoin-qt.exe`;
+- this build found and fixed a native-only GUI build defect: the OCR font rule
+  used Unix `mv`; it now uses the cross-platform `cmake -E rename`;
+- the native CTest run had 141 passes, one expected compiler test skip, and two
+  environment-specific failures. Every Berkeley DB and wallet unit suite
+  passed. `fs_tests/create_directories` requires the Windows symbolic-link
+  privilege, which was unavailable in this session. `test_bitcoin-qt` passed
+  using its default isolated `minimal` Qt platform. With CTest's forced real
+  `windows` platform, every GUI test group passed except the wallet PSBT copy
+  assertion after the automation desktop repeatedly rejected `OpenClipboard`;
+- a native `wallet_basic.py --legacy-wallet --timeout-factor=2` functional run
+  passed, including mining, send RPCs, import behavior, reindex, transaction
+  retrieval, and zero-confirmation change behavior;
+- a clean-datadir `bitcoind.exe` runtime test created a non-descriptor wallet,
+  confirmed `format: bdb`, generated a block, stopped cleanly, then restarted,
+  explicitly reloaded the wallet, and confirmed its persisted transaction and
+  chain height; and
+- a separate clean-datadir `bitcoin-qt.exe` smoke test loaded the real Windows
+  Qt plugin, became regtest RPC-ready, and shut down with exit code 0. An
+  earlier attempt encountered a transient LevelDB file-replacement lock in a
+  different fresh datadir; the retry did not reproduce it.
+
+The native build and runtime requirements are therefore covered. Release CI
+should still run with Windows Developer Mode (or equivalent symlink privilege)
+and an interactive desktop so the two environment-constrained CTest cases can
+be required rather than qualified.

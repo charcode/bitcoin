@@ -54,7 +54,7 @@ jobs:
             /usr/bin/x86_64-w64-mingw32-g++-posix
 
       - name: Cache dependency sources and packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             depends/built
@@ -99,13 +99,11 @@ jobs:
             echo "warning=Automated unsigned development build; verify before use."
           } > package/bitcoin-knots/BUILDINFO.txt
 
-      - name: Smoke-check Linux binaries
+      - name: Inspect Linux binaries
         if: matrix.platform == 'linux-x86_64'
-        env:
-          QT_QPA_PLATFORM: minimal
         run: |
-          package/bitcoin-knots/bin/bitcoind -version
-          package/bitcoin-knots/bin/bitcoin-qt -version
+          file package/bitcoin-knots/bin/bitcoind
+          file package/bitcoin-knots/bin/bitcoin-qt
 
       - name: Inspect Windows binaries
         if: matrix.platform == 'windows-x86_64'

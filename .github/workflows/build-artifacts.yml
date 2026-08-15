@@ -128,7 +128,7 @@ jobs:
           (cd dist && sha256sum "$archive_name" > "SHA256SUMS-${PLATFORM}")
 
       - name: Upload downloadable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bitcoin-knots-${{ matrix.platform }}-${{ github.sha }}
           path: dist/
@@ -144,7 +144,7 @@ jobs:
       contents: write
     steps:
       - name: Download platform builds
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: bitcoin-knots-*
           path: release-artifacts

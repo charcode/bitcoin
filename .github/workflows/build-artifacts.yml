@@ -1,0 +1,163 @@
+# Copyright (c) 2026 The Bitcoin Knots no-BIP110 fork contributors
+# Distributed under the MIT software license, see the accompanying
+# file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
+name: Downloadable builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 29.x-knots
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloadable-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86-64
+            platform: linux-x86_64
+            host: x86_64-pc-linux-gnu
+            archive: tar.gz
+          - name: Windows x86-64
+            platform: windows-x86_64
+            host: x86_64-w64-mingw32
+            archive: zip
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            bison build-essential cmake curl file g++-mingw-w64-x86-64-posix \
+            imagemagick librsvg2-bin make nsis patch pkgconf python3 unzip \
+            xz-utils zip
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc \
+            /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ \
+            /usr/bin/x86_64-w64-mingw32-g++-posix
+
+      - name: Cache dependency sources and packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            depends/built
+            depends/sources
+          key: depends-${{ matrix.host }}-${{ hashFiles('depends/**') }}
+          restore-keys: |
+            depends-${{ matrix.host }}-
+
+      - name: Build pinned dependencies
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          make -C depends -j2 HOST="$HOST" NO_ZMQ=1 NO_UPNP=1 NO_USDT=1
+
+      - name: Configure
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          cmake -B build \
+            --toolchain "depends/${HOST}/toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_GUI=ON \
+            -DBUILD_GUI_TESTS=OFF \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_BENCH=OFF \
+            -DWITH_BDB=ON
+
+      - name: Build
+        run: cmake --build build -j2
+
+      - name: Stage installed files
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          mkdir -p package/bitcoin-knots dist
+          DESTDIR="$PWD/package/bitcoin-knots" cmake --install build --prefix /
+          cp COPYING README.md package/bitcoin-knots/
+          {
+            echo "commit=${GITHUB_SHA}"
+            echo "host=${HOST}"
+            echo "workflow_run=${GITHUB_RUN_ID}"
+            echo "warning=Automated unsigned development build; verify before use."
+          } > package/bitcoin-knots/BUILDINFO.txt
+
+      - name: Smoke-check Linux binaries
+        if: matrix.platform == 'linux-x86_64'
+        env:
+          QT_QPA_PLATFORM: minimal
+        run: |
+          package/bitcoin-knots/bin/bitcoind -version
+          package/bitcoin-knots/bin/bitcoin-qt -version
+
+      - name: Inspect Windows binaries
+        if: matrix.platform == 'windows-x86_64'
+        run: |
+          file package/bitcoin-knots/bin/bitcoind.exe
+          file package/bitcoin-knots/bin/bitcoin-qt.exe
+
+      - name: Create archive and checksums
+        env:
+          HOST: ${{ matrix.host }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          short_sha="${GITHUB_SHA:0:12}"
+          archive_name="bitcoin-knots-${short_sha}-${PLATFORM}.${ARCHIVE}"
+          if [[ "$ARCHIVE" == "zip" ]]; then
+            (cd package && zip -X -r "../dist/${archive_name}" bitcoin-knots)
+          else
+            tar --sort=name --owner=0 --group=0 --numeric-owner \
+              -C package -czf "dist/${archive_name}" bitcoin-knots
+          fi
+          (cd dist && sha256sum "$archive_name" > "SHA256SUMS-${PLATFORM}")
+
+      - name: Upload downloadable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitcoin-knots-${{ matrix.platform }}-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release:
+    name: Attach tagged builds to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bitcoin-knots-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create release and upload builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --generate-notes --title "Bitcoin Knots $GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" release-artifacts/* \
+            --repo "$GITHUB_REPOSITORY" --clobber

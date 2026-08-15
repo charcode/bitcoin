@@ -80,6 +80,19 @@ See the [native MSVC guide](doc/build-windows-msvc.md) or the
 and Linux/cross-platform configurations; releases should not be made unless the
 required jobs pass.
 
+## Downloadable builds
+
+The [Downloadable builds workflow](https://github.com/charcode/bitcoin/actions/workflows/build-artifacts.yml)
+produces Linux x86-64 and Windows x86-64 archives containing the node, command
+line tools, wallet support, and Qt GUI. Builds from ordinary branch runs are
+available as GitHub Actions artifacts for 30 days. Builds made from a `v*` tag
+are also attached to the corresponding [GitHub Release](https://github.com/charcode/bitcoin/releases).
+
+These automated artifacts are unsigned development builds, not official
+Bitcoin Core or Bitcoin Knots releases. Check the included `BUILDINFO.txt` and
+SHA256 checksum before testing them, and do not replace a production node or
+wallet until the relevant release validation has passed.
+
 ## License
 
 This software is released under the MIT License. See [COPYING](COPYING). Keep

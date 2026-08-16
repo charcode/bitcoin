@@ -84,9 +84,18 @@ required jobs pass.
 
 The [Downloadable builds workflow](https://github.com/charcode/bitcoin/actions/workflows/build-artifacts.yml)
 produces Linux x86-64 and Windows x86-64 archives containing the node, command
-line tools, wallet support, and Qt GUI. Builds from ordinary branch runs are
-available as GitHub Actions artifacts for 30 days. Builds made from a `v*` tag
-are also attached to the corresponding [GitHub Release](https://github.com/charcode/bitcoin/releases).
+line tools, wallet support, and Qt GUI. Download the latest successful dated
+build directly:
+
+- [Windows x86-64 ZIP](https://github.com/charcode/bitcoin/releases/latest/download/bitcoin-knots-windows-x86_64.zip)
+- [Linux x86-64 tar.gz](https://github.com/charcode/bitcoin/releases/latest/download/bitcoin-knots-linux-x86_64.tar.gz)
+- [SHA256 checksums](https://github.com/charcode/bitcoin/releases/latest/download/SHA256SUMS-latest)
+
+Archive names include the build version and platform, for example
+`bitcoin-knots-2026.08.16.001-windows-x86_64.zip`. Builds from ordinary branch
+runs are available as GitHub Actions artifacts for 30 days. Dated `v*` tags are
+also attached to the corresponding [GitHub Release](https://github.com/charcode/bitcoin/releases),
+with the stable links above redirected to the newest successful tagged build.
 
 These automated artifacts are unsigned development builds, not official
 Bitcoin Core or Bitcoin Knots releases. Check the included `BUILDINFO.txt` and
